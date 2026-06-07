@@ -28,6 +28,14 @@ function loadTokenCache() {
         return null;
       }
 
+      // Normalize expires_at: some writers store it in seconds (e.g. time.time()),
+      // but expiry is compared against Date.now() in milliseconds. A value below
+      // 1e12 is seconds and must be scaled up, otherwise a still-valid token reads
+      // as having expired in 1970 and the server falsely reports "Not authenticated".
+      if (typeof tokens.expires_at === 'number' && tokens.expires_at > 0 && tokens.expires_at < 1e12) {
+        tokens.expires_at = Math.round(tokens.expires_at * 1000);
+      }
+
       // Check token expiration
       const now = Date.now();
       const expiresAt = tokens.expires_at || 0;

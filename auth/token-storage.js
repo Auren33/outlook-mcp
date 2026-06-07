@@ -36,6 +36,12 @@ class TokenStorage {
     try {
       const tokenData = await fs.readFile(this.config.tokenStorePath, 'utf8');
       this.tokens = JSON.parse(tokenData);
+      // Normalize expires_at to milliseconds (some writers store seconds). Without
+      // this, isTokenExpired() treats a valid token as expired and forces re-auth.
+      if (this.tokens && typeof this.tokens.expires_at === 'number'
+          && this.tokens.expires_at > 0 && this.tokens.expires_at < 1e12) {
+        this.tokens.expires_at = Math.round(this.tokens.expires_at * 1000);
+      }
       console.log('Tokens loaded from file.');
       return this.tokens;
     } catch (error) {
